@@ -32,11 +32,10 @@ Não tem Claude Code? Dá para usar a API da Anthropic ou qualquer API compatív
 ### 1. Instale o plugin no Hermes
 
 ```bash
-hermes plugins install <dono>/<repositorio> --no-enable
+hermes plugins install RedPro-AI-Solutions/hermes-meeting-copilot --no-enable
 hermes plugins enable copiloto
 ```
 
-Troque `<dono>/<repositorio>` pelo endereço deste repositório no GitHub.
 
 O plugin fica em `~/.hermes/plugins/copiloto/`. Se você usa perfis no Hermes, rode os comandos com o perfil ativo.
 
