@@ -1,0 +1,121 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hermes Meeting Copilot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;500&display=swap"><link rel="stylesheet" href="janela.css">
+<style>body{margin:0}.jan{max-width:none;min-height:100vh;border:0;border-radius:0}.q{cursor:default}@keyframes novo{from{background:rgba(120,160,255,.22)}to{background:transparent}}.item.novo{animation:novo 6s ease-out both;border-radius:6px}.tag.nv{animation:novo 6s ease-out both}</style></head><body>
+<div class="jan"><div class="top"><img class="logo" src="hermes-logo.png" alt=""><span class="marca">Hermes Meeting Copilot</span><span class="chip mu" id="chip"><i></i><b id="chipt">Ouvindo...</b></span><span class="tempo" id="tempo"></span><div class="reuniao" id="reun"></div></div>
+<div class="modos" role="tablist" aria-label="Modo de trabalho" data-i="2"><i class="pil" aria-hidden="true"></i><button class="md" role="tab" data-m="escuta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8v0M4.5 5.5v5M7 3v10M9.5 5v6M12 6.5v3M14 8v0"/></svg><span>Escuta</span></button><button class="md" role="tab" data-m="analise"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="M10.2 10.2 14 14"/></svg><span>Análise</span></button><button class="md" role="tab" data-m="sugestao"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 11.5c0-1-1.5-1.8-1.5-3.7a4 4 0 1 1 8 0c0 1.9-1.5 2.7-1.5 3.7zM6 14h4"/></svg><span>Sugestão</span></button></div><p class="mdesc" id="mdesc"></p><div class="freq"><span class="fl">Frequência de leitura</span><div class="fseg" role="group" aria-label="Frequência de leitura" id="fseg"><button class="fb" data-s="15" aria-pressed="false">15 s</button><button class="fb" data-s="30" aria-pressed="false">30 s</button><button class="fb" data-s="60" aria-pressed="false">60 s</button></div><button class="ler" id="agora" title="Ler agora: faz uma leitura sem esperar a próxima" aria-label="Ler agora: faz uma leitura sem esperar a próxima"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button></div>
+<div class="brief" id="brief"><button class="bt" id="btbrief" aria-expanded="false" aria-controls="bform"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg><span class="bl" id="bl">Briefing</span><span class="be" id="be">Direcionar a leitura</span></button>
+<div class="bform" id="bform" hidden><textarea id="btxt" rows="3" maxlength="800" aria-label="Briefing: o que a leitura deve priorizar" placeholder="Ex.: foque em riscos de prazo; identifique objeções do cliente"></textarea><div class="bacoes"><button class="p" id="bap">Aplicar</button><button class="s" id="blim">Limpar</button></div></div></div>
+<div class="banda" id="banda" hidden role="status"></div>
+<div class="corpo" id="corpo"><section class="card full"><h3>Resumo ao vivo</h3><p class="mu">Ninguém falou ainda.</p></section></div>
+<div class="dock"><div class="lendo parado" id="lendo"><span class="ponto"></span><span id="lendot">Nada para ler ainda</span></div></div></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Todos os caminhos são RELATIVOS (estado, modo, analisar...): a janela pode ser servida atrás de um prefixo /<token>/.
+const loc=JSON.parse(localStorage.getItem('ap')||'{}');const salva=()=>{try{localStorage.setItem('ap',JSON.stringify(loc))}catch(e){}};
+const post=(rota,corpo)=>fetch(rota,{method:'POST',body:JSON.stringify(corpo||{})});
+const MODOS={escuta:'Modo Escuta: anoto o que é dito, sem julgar.',analise:'Modo Análise: aponto contradições, números sem fonte e o que cada pessoa fala.',sugestao:'Modo Sugestão: proponho perguntas, próximos passos e rumos para a conversa.'},NOME={escuta:'Escuta',analise:'Análise',sugestao:'Sugestão'},INT=[15,30,60];
+const fases={espera:['ac','Entrando na sala'],admitido:['ok','Dentro da sala'],gravando:['ok','Ao vivo'],fim:['mu','Reunião encerrada'],erro:['er','Não entrou'],negado:['er','Não entrou'],desconhecida:['mu','Ouvindo...']};
+const hora=t=>new Date(t*1000).toLocaleTimeString('pt-BR');
+const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function lista(tit,itens,fn,cls=''){return `<section class="card ${cls}"><h3>${tit}${itens.length?`<span class="n">${itens.length}</span>`:''}</h3>${itens.length?'<ul>'+itens.map(fn).join('')+'</ul>':'<p class="mu">Nada por enquanto.</p>'}</section>`}
+let ultJson='',ultE=null,anim=0;const ENTRAR=new Set();
+const NOVO_MS=6000,MAXL=30,VISIVEIS=3,norm=t=>String(t??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const textoDe=x=>typeof x==='string'?x:(x.texto||x.o_que||'');
+// Descartados: o servidor guarda a lista da sessão (GET estado.descartados); aqui ela fica em loc.desc {texto normalizado: texto}.
+const ehDesc=x=>!!(loc.desc||{})[norm(textoDe(x))];
+function sincDesc(e){loc.desc=loc.desc||{};let mud=false;const srv=new Set();
+ for(const d of e.descartados||[]){const k=norm(d.texto);srv.add(k);if(!loc.desc[k]){loc.desc[k]=d.texto;mud=true}}
+ for(const k in loc.desc)if(!srv.has(k)&&!(sincDesc.env||(sincDesc.env=new Set())).has(k)){sincDesc.env.add(k);post('descartar',{texto:loc.desc[k],modo:e.modo})}   // servidor reiniciou: reenvia
+ if(mud)salva();return mud}
+// Acúmulo: cada leitura da IA troca a lista inteira; aqui juntamos as leituras. Mais novo no topo, sem repetir, no máximo MAXL por lista.
+function acumula(e,a,modo){
+ const sala=String(e.reuniao||'');if(loc.sala!==sala){loc.sala=sala;loc.acc={};loc.lido=0;loc.desc={}}
+ loc.acc=loc.acc||{};const chave=modo+'|'+e.ultima;
+ if(loc.lido===chave)return false;loc.lido=chave;
+ // briefing novo: as perguntas e os rumos antigos eram de outro foco; a leitura com o briefing novo os substitui
+ if(typeof a.briefing_v==='number'&&a.briefing_v>(loc.bv??-1)){if(loc.bv!==undefined){loc.acc.perguntas=[];loc.acc.direcionamentos=[]}loc.bv=a.briefing_v}
+ const LS={apontamentos:x=>(x.quem||'')+' '+x.texto,temas:x=>x,alertas:x=>x.texto,observacoes:x=>(x.quem||'')+' '+x.texto,perguntas:x=>x,encaminhamentos:x=>(x.quem||'')+' '+x.o_que,direcionamentos:x=>x};
+ const agora=Date.now();
+ for(const n in LS){const v=a[n];if(!Array.isArray(v))continue;const L=loc.acc[n]||[],ja=new Set(L.map(i=>i.k)),novos=[];
+  for(const x of v){const k=norm(LS[n](x));if(!k||ja.has(k)||ehDesc(x))continue;ja.add(k);novos.push({k,x,t:agora})}
+  loc.acc[n]=novos.concat(L).slice(0,MAXL)}
+ salva();return true}
+const itens=n=>((loc.acc||{})[n]||[]).filter(i=>!ehDesc(i.x)),novoCls=i=>Date.now()-i.t<NOVO_MS;
+const cl=i=>(ENTRAR.has(i.k)?' entrar':'')+(novoCls(i)?` novo" style="animation-delay:-${Date.now()-i.t}ms`:'');
+const dat=(n,i)=>` data-n="${n}" data-k="${esc(i.k)}"`;
+const X='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+const desc=(n,txt)=>`<div class="acoes"><button class="dc" data-a="desc" data-n="${n}" data-t="${esc(txt)}" aria-label="Descartar">${X}<span>Descartar</span></button></div>`;
+function desenha(e){
+ ultE=e;const f=fases[e.fase]||fases.desconhecida;$('chip').className='chip '+f[0];$('chipt').textContent=f[1];{const m=String(e.reuniao||'').match(/^https?:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})/i);$('reun').textContent=m?m[1]:'';$('reun').hidden=!m}
+ $('tempo').textContent=(e.ultima_fala||e.n_chat)?`${e.n_falas} falas`+(e.n_chat?` · ${e.n_chat} chat`:''):'';
+ const modo=e.modo||'sugestao';document.querySelectorAll('.md').forEach(b=>{const on=b.dataset.m===modo;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});$('mdesc').textContent=MODOS[modo];document.querySelectorAll('.fb').forEach(b=>{const on=+b.dataset.s===e.intervalo;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelector('.modos').dataset.i=['escuta','analise','sugestao'].indexOf(modo);
+ {const t=(e.briefing||'').trim(),at=!!t;$('brief').classList.toggle('ativo',at);$('bl').textContent=at?'Briefing ativo:':'Briefing';$('be').textContent=at?(t.length>60?t.slice(0,60).trimEnd()+'…':t):'Direcionar a leitura';$('btbrief').title=at?t:'';
+  $('btbrief').setAttribute('aria-label',at?'Briefing ativo: '+t+'. Editar':'Briefing: direcionar a leitura')}
+ const b=$('banda');
+ if(e.fase==='espera'){b.hidden=false;b.className='banda ac';b.innerHTML='<div><b>Pedindo para entrar</b>Alguém da reunião precisa admitir o robô do Copilot na sala.</div>'}
+ else if(e.fase==='negado'||e.fase==='erro'){b.hidden=false;b.className='banda er';b.innerHTML='<div><b>O Meet não deixou o robô entrar</b>Veja o log do robô.</div>'}
+ else b.hidden=true;
+ const L=$('lendo'),a=e.analise;
+ if(e.analisando){L.className='lendo';$('lendot').textContent='Lendo agora…'}
+ else if(e.erro){L.className='lendo parado';$('lendot').textContent='Erro na leitura: '+e.erro.slice(0,80)}
+ else if(e.ultima){L.className='lendo parado';$('lendot').textContent=`Última leitura às ${hora(e.ultima)} (levou ${e.duracao_s} s)`}
+ else{L.className='lendo parado';$('lendot').textContent=e.n_falas?'Vai ler em instantes…':'Nada para ler ainda'}
+ sincDesc(e);let mudou=false;if(a&&a.modo===modo)mudou=acumula(e,a,modo);
+ const temNovo=Object.values(loc.acc||{}).some(L=>L.some(novoCls));
+ const j=JSON.stringify([a,modo,loc.acc,loc.desc,temNovo]);if(j===ultJson)return;
+ if(anim>0)return;   // há animação de descarte rodando: redesenha quando ela acabar
+ ultJson=j;
+ if(!a||a.modo!==modo){$('corpo').innerHTML=`<section class="card full"><h3>Resumo ao vivo</h3><p class="mu">${e.n_falas?'Lendo a conversa no modo '+NOME[modo]+'…':'Ninguém falou ainda.'}</p></section>`;return}
+ let h=`<section class="card full"><h3>Resumo ao vivo</h3><p>${esc(a.resumo)}</p><p class="mu sm">Atualizado às ${hora(e.ultima)}</p></section>`;
+ const quem=x=>x.quem?`<b>${esc(x.quem)}</b> `:'';
+ if(modo==='escuta'){
+  h+=lista('Apontamentos',itens('apontamentos'),i=>{const x=i.x;return `<li class="item${cl(i)}">${quem(x)}${esc(x.texto)}</li>`},'full');
+  if(itens('temas').length)h+=`<section class="card full"><h3>Temas<span class="n">${itens('temas').length}</span></h3><div class="temas">${itens('temas').map(i=>`<span class="tag${cl(i)}">${esc(i.x)}</span>`).join('')}</div></section>`;
+ }else if(modo==='analise'){
+  h+=lista('Contradições e alertas',itens('alertas'),i=>{const x=i.x;return `<li class="item${cl(i)}"${dat('alertas',i)}><span class="tag er">${esc(x.tipo)}</span><p>${quem(x)}${esc(x.texto)}</p>${desc('alertas',x.texto)}</li>`});
+  h+=lista('Observações por pessoa',itens('observacoes'),i=>{const x=i.x;return `<li class="item${cl(i)}">${quem(x)}${esc(x.texto)}</li>`});
+ }else{
+  const P=itens('perguntas'),V=P.slice(0,VISIVEIS),R=P.length-V.length;
+  h+=`<section class="card perg"><h3>Perguntas${V.length?`<span class="n">${V.length}${R?` · +${R} na reserva`:''}</span>`:''}</h3>`+(V.length?'<ul>'+V.map(it=>`<li class="item${cl(it)}"${dat('perguntas',it)}><p class="q">${esc(it.x)}</p>${desc('perguntas',it.x)}</li>`).join('')+'</ul>':'<p class="mu">Nada por enquanto.</p>')+'</section>';
+  h+=lista('Encaminhamentos',itens('encaminhamentos'),i=>{const x=i.x;return `<li class="item${cl(i)}"${dat('encaminhamentos',i)}>${quem(x)}${esc(x.o_que)} <span class="mu prazo">Prazo: ${esc(x.prazo||'não definido')}</span>${desc('encaminhamentos',x.o_que)}</li>`});
+  h+=lista('Direcionamentos',itens('direcionamentos'),i=>`<li class="item${cl(i)}"${dat('direcionamentos',i)}>${esc(i.x)}${desc('direcionamentos',i.x)}</li>`);
+ }
+ $('corpo').innerHTML=h;if(mudou)window.scrollTo(0,0);
+ entradas();
+}
+// Entrada: o item que sobe da reserva cresce em altura (sem pulo para o que está abaixo) e sobe com fade.
+function entradas(){const els=[...document.querySelectorAll('#corpo li.entrar')];ENTRAR.clear();
+ for(const li of els){li.classList.remove('entrar');if(reduz)continue;const h=li.offsetHeight,cs=getComputedStyle(li);anim++;li.style.overflow='hidden';
+  const z={height:'0px',opacity:0,transform:'translateY(14px)',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',borderTopWidth:'0px'};
+  const f={height:h+'px',opacity:1,transform:'translateY(0)',marginTop:cs.marginTop,paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,borderTopWidth:cs.borderTopWidth};
+  li.animate([z,f],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>{li.style.overflow='';anim--;if(!anim){ultJson='';ultE&&desenha(ultE)}}}}
+// Saída: desliza para o lado com fade (180 ms) e recolhe a altura (140 ms). O vizinho de baixo perde a folga de cima junto, para não pular.
+function sai(li){return new Promise(res=>{if(reduz)return res();
+ const h=li.offsetHeight,cs=getComputedStyle(li),nx=li.nextElementSibling,first=!li.previousElementSibling;
+ li.style.overflow='hidden';li.style.pointerEvents='none';
+ li.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX(36px)',opacity:0}],{duration:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>{
+  const o={duration:140,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'};
+  li.animate([{height:h+'px',marginTop:cs.marginTop,paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,borderTopWidth:cs.borderTopWidth},{height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',borderTopWidth:'0px'}],o).onfinish=res;
+  if(first&&nx){const c=getComputedStyle(nx);nx.animate([{marginTop:c.marginTop,paddingTop:c.paddingTop,borderTopWidth:c.borderTopWidth},{marginTop:'0px',paddingTop:'0px',borderTopWidth:'0px'}],o)}}})}
+async function descarta(btn){const li=btn.closest('li');if(!li||li.dataset.saindo)return;li.dataset.saindo=1;
+ const n=btn.dataset.n,txt=btn.dataset.t,k=norm(txt),antes=new Set(itens(n).slice(0,n==='perguntas'?VISIVEIS:MAXL).map(i=>i.k));
+ anim++;await sai(li);
+ loc.desc=loc.desc||{};loc.desc[k]=txt;salva();post('descartar',{texto:txt,modo:ultE&&ultE.modo});(sincDesc.env||(sincDesc.env=new Set())).add(k);
+ const dep=itens(n),vis=dep.slice(0,n==='perguntas'?VISIVEIS:MAXL);for(const i of vis)if(!antes.has(i.k))ENTRAR.add(i.k);
+ // reserva acabou: pede leitura nova já (o modelo recebe a lista de descartados)
+ if(n==='perguntas'&&dep.length<=VISIVEIS&&!(ultE&&ultE.analisando))post('analisar');
+ anim--;ultJson='';ultE&&desenha(ultE)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button[data-a="desc"]');if(b)descarta(b)});
+$('agora').onclick=()=>post('analisar');
+document.querySelector('.modos').onclick=ev=>{const b=ev.target.closest('.md');if(!b)return;post('modo',{modo:b.dataset.m}).then(poll)};
+$('fseg').onclick=ev=>{const b=ev.target.closest('.fb');if(!b)return;post('intervalo',{s:+b.dataset.s}).then(poll)};
+// Briefing: expande/recolhe; Aplicar e Limpar vão para o servidor, que dispara leitura imediata.
+function abreBrief(on){$('bform').hidden=!on;$('btbrief').setAttribute('aria-expanded',on);if(on){$('btxt').value=(ultE&&ultE.briefing)||'';$('btxt').focus()}}
+$('btbrief').onclick=()=>abreBrief($('bform').hidden);
+const envBrief=t=>{post('briefing',{texto:t}).then(()=>{abreBrief(false);poll()})};
+$('bap').onclick=()=>envBrief($('btxt').value.trim());
+$('blim').onclick=()=>{$('btxt').value='';envBrief('')};
+$('btxt').onkeydown=ev=>{if(ev.key==='Escape')abreBrief(false);else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();$('bap').click()}};
+async function poll(){try{desenha(await (await fetch('estado')).json())}catch(e){$('chipt').textContent='Sem conexão'}}
+poll();setInterval(poll,2000);
+</script></body></html>

@@ -1,0 +1,2 @@
+# Ambiente do robô (venv próprio, criado por scripts/instalar.sh). A janela usa só a biblioteca padrão.
+playwright>=1.48,<2

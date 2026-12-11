@@ -1,0 +1,74 @@
+name: copiloto
+version: 1.0.0
+description: "Hermes Meeting Copilot: um robô entra na sua reunião do Google Meet, lê legendas e chat ao vivo e mostra numa janela o resumo, alertas e perguntas sugeridas."
+author: RedPro AI Academy
+python_runtime: external
+provides_tools:
+  - copiloto_iniciar
+  - copiloto_ajustar
+  - copiloto_status
+  - copiloto_parar
+  - copiloto_resumo
+config_schema:
+  motor:
+    type: str
+    choices: [claude, anthropic, openai]
+    default: claude
+    label: "Motor de análise"
+    description: "claude = Claude Code instalado na máquina (usa sua assinatura, sem chave). anthropic = API da Anthropic. openai = qualquer API compatível (OpenRouter, OpenAI, Groq...)."
+  modelo:
+    type: str
+    default: claude-haiku-5-5
+    label: "Modelo"
+    description: "Haiku é barato e rápido para a leitura contínua. Sonnet lê melhor e custa cerca de 10 vezes mais."
+  base_url:
+    type: str
+    default: "https://openrouter.ai/api/v1"
+    label: "URL da API (só motor openai)"
+  intervalo_s:
+    type: int
+    default: 30
+    label: "Frequência da leitura (segundos)"
+    description: "15 = mais ao vivo e mais caro; 30 = padrão; 60 = econômico."
+  modo_inicial:
+    type: str
+    choices: [escuta, analise, sugestao]
+    default: sugestao
+    label: "Postura inicial"
+  janela_host:
+    type: str
+    default: "127.0.0.1"
+    label: "Endereço da janela"
+    description: "127.0.0.1 = só este computador. Para abrir no celular, use o IP da Tailscale da máquina. O link sempre leva um token secreto."
+  janela_porta:
+    type: int
+    default: 0
+    label: "Porta da janela"
+    description: "0 = escolhe uma porta livre sozinho."
+  perfil_chrome:
+    type: str
+    default: "~/.local/share/hermes-meeting-copilot/perfil-google"
+    label: "Perfil do Chrome do robô"
+  canal:
+    type: str
+    choices: [chromium, chrome]
+    default: chromium
+    label: "Navegador do robô"
+    description: "chromium = o que o instalador baixa. chrome = o Google Chrome já instalado (às vezes o Meet aceita melhor)."
+  headless:
+    type: bool
+    default: false
+    label: "Robô sem janela"
+    description: "Deixe desligado. Em servidor sem tela, use xvfb (veja o README)."
+  max_min:
+    type: int
+    default: 120
+    label: "Duração máxima da reunião (minutos)"
+  anthropic_api_key:
+    type: secret
+    env: ANTHROPIC_API_KEY
+    description: "Só para o motor anthropic."
+  copiloto_api_key:
+    type: secret
+    env: COPILOTO_API_KEY
+    description: "Só para o motor openai (chave da OpenRouter, OpenAI etc.)."

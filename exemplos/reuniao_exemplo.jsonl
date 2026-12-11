@@ -1,0 +1,21 @@
+{"seq": 1, "ts": 0, "falante": "Marina", "texto": "Pessoal, o Carlos quer um sistema de", "final": false, "id": "1"}
+{"seq": 2, "ts": 0, "falante": "Marina", "texto": "Pessoal, o Carlos quer um sistema de agendamento para as quatro clínicas do grupo.", "final": false, "id": "1"}
+{"seq": 3, "ts": 0, "falante": "Carlos", "texto": "Hoje a gente usa planilha e WhatsApp,", "final": false, "id": "2"}
+{"seq": 4, "ts": 0, "falante": "Carlos", "texto": "Hoje a gente usa planilha e WhatsApp, e uns 30% dos pacientes faltam sem", "final": false, "id": "2"}
+{"seq": 5, "ts": 0, "falante": "Marina", "texto": "Entendi. Vocês querem começar", "final": false, "id": "3"}
+{"seq": 6, "ts": 0, "falante": "Marina", "texto": "Entendi. Vocês querem começar por uma clínica piloto?", "final": false, "id": "3"}
+{"seq": 7, "ts": 0, "falante": "Carlos", "texto": "Isso, em janeiro. Eu preciso de", "final": false, "id": "4"}
+{"seq": 8, "ts": 0, "falante": "Carlos", "texto": "Isso, em janeiro. Eu preciso de orçamento e do prazo de implantação.", "final": false, "id": "4"}
+{"seq": 9, "ts": 0, "falante": "Marina", "texto": "A gente manda", "final": false, "id": "5"}
+{"seq": 101, "ts": 0, "tipo": "chat", "falante": "Carlos", "texto": "Marina, posso mandar o contrato do fornecedor de WhatsApp por aqui? Vocês integram com a API oficial?", "final": true, "id": "c1"}
+{"seq": 10, "ts": 0, "falante": "Marina", "texto": "A gente manda a proposta para", "final": false, "id": "5"}
+{"seq": 11, "ts": 0, "falante": "Rafael", "texto": "Eu levanto a integração", "final": false, "id": "6"}
+{"seq": 12, "ts": 0, "falante": "Rafael", "texto": "Eu levanto a integração com o WhatsApp até", "final": false, "id": "6"}
+{"seq": 13, "ts": 0, "falante": "Carlos", "texto": "Ótimo. Aliás, são três clínicas no grupo,", "final": false, "id": "7"}
+{"seq": 14, "ts": 0, "falante": "Carlos", "texto": "Ótimo. Aliás, são três clínicas no grupo, não quatro, esqueci de uma que fechou.", "final": false, "id": "7"}
+{"seq": 102, "ts": 0, "tipo": "chat", "falante": "Carlos", "texto": "https://exemplo.com.br/clinicas/planilha-atual", "final": true, "id": "c2"}
+{"seq": 15, "ts": 0, "falante": "Marina", "texto": "Certo, então três. Faço a", "final": false, "id": "8"}
+{"seq": 16, "ts": 0, "falante": "Marina", "texto": "Certo, então três. Faço a proposta em duas opções de", "final": false, "id": "8"}
+{"seq": 17, "ts": 0, "falante": "Carlos", "texto": "Perfeito, a ideia é o sistema", "final": false, "id": "9"}
+{"seq": 103, "ts": 0, "tipo": "chat", "falante": "Marina", "texto": "Carlos, qual o prazo máximo que a diretoria aceita para o go-live?", "final": true, "id": "c3"}
+{"seq": 18, "ts": 0, "falante": "Carlos", "texto": "Perfeito, a ideia é o sistema substituir a planilha toda até março.", "final": false, "id": "9"}
